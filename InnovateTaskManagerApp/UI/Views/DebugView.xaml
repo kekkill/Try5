@@ -1,0 +1,27 @@
+﻿<UserControl x:Class="InnovateTaskManagerApp.UI.Views.DebugView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:prism="http://prismlibrary.com/"
+             prism:ViewModelLocator.AutoWireViewModel="True">
+    <Grid Margin="12">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="13.257"/>
+            <RowDefinition Height="44.218"/>
+            <RowDefinition Height="*"/>
+        </Grid.RowDefinitions>
+
+        <TextBlock Text="Debug" FontSize="16" FontWeight="Bold" Margin="0,1,0,0"/>
+
+        <StackPanel Grid.Row="2" Orientation="Horizontal" Margin="0,1,0,12">
+            <Button Content="Ping" Width="120" Margin="0,0,12,0" Command="{Binding PingCommand}"/>
+            <Button Content="WhoAmI" Width="120" Command="{Binding MeCommand}"/>
+        </StackPanel>
+
+        <TextBox Grid.Row="2"
+                 Text="{Binding OutputText}"
+                 IsReadOnly="True"
+                 VerticalScrollBarVisibility="Auto"
+                 TextWrapping="Wrap" Margin="0,28,0,0" Grid.RowSpan="2"/>
+    </Grid>
+</UserControl>
