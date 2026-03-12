@@ -1,12 +1,15 @@
 ﻿using Client.Application.Interfaces;
 using Client.Application.Services;
 using Client.Application.Session;
+using InnovateTaskManagerApp.Application.Interfaces;
 using InnovateTaskManagerApp.Application.Services;
+using InnovateTaskManagerApp.UI.ViewModels;
 using InnovateTaskManagerApp.UI.Views;
 using Prism.DryIoc;
 using Prism.Ioc;
 using System.Net.Http;
 using System.Windows;
+
 
 namespace InnovateTaskManagerApp
 {
@@ -20,16 +23,16 @@ namespace InnovateTaskManagerApp
         protected override void RegisterTypes(IContainerRegistry containerRegistry)
         {
             containerRegistry.RegisterSingleton<AuthSession>();
-
             containerRegistry.RegisterSingleton<HttpClient>(CreateHttpClient);
-
             containerRegistry.Register<IAuthClient, AuthClient>();
             containerRegistry.Register<ITasksClient, TasksClient>();
+            containerRegistry.Register<IPrioritiesClient, PrioritiesClient>();
 
             containerRegistry.Register<LoginWindow>();
             containerRegistry.Register<RegisterWindow>();
             containerRegistry.Register<MainWindow>();
             containerRegistry.Register<SystemClient>();
+
         }
 
         private HttpClient CreateHttpClient()

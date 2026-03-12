@@ -1,9 +1,9 @@
-﻿using System.Net.Http;
-using System.Text;
+﻿using System;
+using System.Net.Http;
+using System.Threading.Tasks;
 using Client.Application.Interfaces;
 using Client.Application.Models;
 using Client.Application.Session;
-using Newtonsoft.Json;
 
 namespace Client.Application.Services
 {
@@ -19,39 +19,23 @@ namespace Client.Application.Services
 
         public async Task Register(RegisterRequest request)
         {
-            string json = JsonConvert.SerializeObject(request);
-            StringContent content = new StringContent(json, Encoding.UTF8, "application/json");
-
-            HttpResponseMessage response = await HttpClient.PostAsync("api/auth/register", content);
-
-            if (!response.IsSuccessStatusCode)
-            {
-                string error = await response.Content.ReadAsStringAsync();
-                throw new Exception(error);
-            }
+            await PostAsync("api/auth/register", request, false);
         }
 
         public async Task<AuthResponse> Login(LoginRequest request)
         {
-            string json = JsonConvert.SerializeObject(request);
-            StringContent content = new StringContent(json, Encoding.UTF8, "application/json");
+            AuthResponse auth = await PostAsync<LoginRequest, AuthResponse>(
+                "api/auth/login",
+                request,
+                false);
 
-            HttpResponseMessage response = await HttpClient.PostAsync("api/auth/login", content);
-
-            if (!response.IsSuccessStatusCode)
+            if (string.IsNullOrWhiteSpace(auth.Token))
             {
-                throw new Exception("Login failed");
-            }
-
-            string body = await response.Content.ReadAsStringAsync();
-            AuthResponse? auth = JsonConvert.DeserializeObject<AuthResponse>(body);
-
-            if (auth == null || string.IsNullOrWhiteSpace(auth.Token))
-            {
-                throw new Exception("Token was not returned by server");
+                throw new Exception("Token was not returned by server.");
             }
 
             _session.SetToken(auth.Token);
+
             return auth;
         }
     }

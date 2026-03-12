@@ -1,6 +1,10 @@
-﻿using System.Net.Http;
+﻿using System;
+using System.Net.Http;
 using System.Net.Http.Headers;
+using System.Text;
+using System.Threading.Tasks;
 using Client.Application.Session;
+using Newtonsoft.Json;
 
 namespace Client.Application.Services
 {
@@ -16,17 +20,168 @@ namespace Client.Application.Services
 
         protected HttpClient HttpClient { get; }
 
-        protected void ApplyAuthorizationHeader()
+        protected async Task<TResponse> GetAsync<TResponse>(string url, bool requiresAuthorization = true)
         {
-            if (_session.IsAuthenticated)
+            using (HttpRequestMessage request = CreateRequest(HttpMethod.Get, url, requiresAuthorization))
             {
-                HttpClient.DefaultRequestHeaders.Authorization =
-                    new AuthenticationHeaderValue("Bearer", _session.Token);
+                using (HttpResponseMessage response = await HttpClient.SendAsync(request))
+                {
+                    return await ReadResponseAsync<TResponse>(response);
+                }
             }
-            else
+        }
+
+        protected async Task<TResponse> PostAsync<TRequest, TResponse>(
+            string url,
+            TRequest requestBody,
+            bool requiresAuthorization = true)
+        {
+            using (HttpRequestMessage request = CreateRequestWithBody(
+                HttpMethod.Post,
+                url,
+                requestBody,
+                requiresAuthorization))
             {
-                HttpClient.DefaultRequestHeaders.Authorization = null;
+                using (HttpResponseMessage response = await HttpClient.SendAsync(request))
+                {
+                    return await ReadResponseAsync<TResponse>(response);
+                }
             }
+        }
+
+        protected async Task PostAsync<TRequest>(
+            string url,
+            TRequest requestBody,
+            bool requiresAuthorization = true)
+        {
+            using (HttpRequestMessage request = CreateRequestWithBody(
+                HttpMethod.Post,
+                url,
+                requestBody,
+                requiresAuthorization))
+            {
+                using (HttpResponseMessage response = await HttpClient.SendAsync(request))
+                {
+                    await EnsureSuccessAsync(response);
+                }
+            }
+        }
+
+        protected async Task PutAsync<TRequest>(
+            string url,
+            TRequest requestBody,
+            bool requiresAuthorization = true)
+        {
+            using (HttpRequestMessage request = CreateRequestWithBody(
+                HttpMethod.Put,
+                url,
+                requestBody,
+                requiresAuthorization))
+            {
+                using (HttpResponseMessage response = await HttpClient.SendAsync(request))
+                {
+                    await EnsureSuccessAsync(response);
+                }
+            }
+        }
+
+        protected async Task DeleteAsync(string url, bool requiresAuthorization = true)
+        {
+            using (HttpRequestMessage request = CreateRequest(HttpMethod.Delete, url, requiresAuthorization))
+            {
+                using (HttpResponseMessage response = await HttpClient.SendAsync(request))
+                {
+                    await EnsureSuccessAsync(response);
+                }
+            }
+        }
+
+        private HttpRequestMessage CreateRequest(HttpMethod method, string url, bool requiresAuthorization)
+        {
+            HttpRequestMessage request = new HttpRequestMessage(method, url);
+
+            ApplyAuthorizationHeader(request, requiresAuthorization);
+
+            return request;
+        }
+
+        private HttpRequestMessage CreateRequestWithBody<TRequest>(
+            HttpMethod method,
+            string url,
+            TRequest requestBody,
+            bool requiresAuthorization)
+        {
+            HttpRequestMessage request = CreateRequest(method, url, requiresAuthorization);
+            request.Content = CreateJsonContent(requestBody);
+
+            return request;
+        }
+
+        private StringContent CreateJsonContent<TRequest>(TRequest requestBody)
+        {
+            string json = JsonConvert.SerializeObject(requestBody);
+            StringContent content = new StringContent(json, Encoding.UTF8, "application/json");
+
+            return content;
+        }
+
+        private void ApplyAuthorizationHeader(HttpRequestMessage request, bool requiresAuthorization)
+        {
+            if (!requiresAuthorization)
+            {
+                return;
+            }
+
+            if (!_session.IsAuthenticated || string.IsNullOrWhiteSpace(_session.Token))
+            {
+                throw new Exception("Not authenticated. Please login first.");
+            }
+
+            request.Headers.Authorization =
+                new AuthenticationHeaderValue("Bearer", _session.Token);
+        }
+
+        private async Task EnsureSuccessAsync(HttpResponseMessage response)
+        {
+            if (response.IsSuccessStatusCode)
+            {
+                return;
+            }
+
+            string body = await response.Content.ReadAsStringAsync();
+
+            if (!string.IsNullOrWhiteSpace(body))
+            {
+                throw new Exception(body);
+            }
+
+            throw new Exception(
+                "Request failed. Status code: " +
+                (int)response.StatusCode +
+                " (" +
+                response.StatusCode +
+                ").");
+        }
+
+        private async Task<TResponse> ReadResponseAsync<TResponse>(HttpResponseMessage response)
+        {
+            await EnsureSuccessAsync(response);
+
+            string body = await response.Content.ReadAsStringAsync();
+
+            if (string.IsNullOrWhiteSpace(body))
+            {
+                throw new Exception("Server returned empty response.");
+            }
+
+            TResponse? result = JsonConvert.DeserializeObject<TResponse>(body);
+
+            if (result == null)
+            {
+                throw new Exception("Cannot parse server response.");
+            }
+
+            return result;
         }
     }
 }

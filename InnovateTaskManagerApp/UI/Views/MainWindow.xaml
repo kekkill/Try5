@@ -6,13 +6,19 @@
         xmlns:views="clr-namespace:InnovateTaskManagerApp.UI.Views"
         mc:Ignorable="d"
         Title="MainWindow"
-        Height="450"
-        Width="800">
+        Height="600"
+        Width="950">
 
     <Grid>
         <TabControl>
             <TabItem Header="Debug">
                 <views:DebugView />
+            </TabItem>
+            <TabItem Header="Priorities">
+                <views:PrioritiesView />
+            </TabItem>
+            <TabItem Header="Tasks">
+                <views:TasksView />
             </TabItem>
         </TabControl>
     </Grid>

@@ -30,6 +30,8 @@ namespace InnovateTaskManagerApp.UI.ViewModels
             OpenRegisterCommand = new DelegateCommand(ExecuteOpenRegister);
         }
 
+
+
         public string UserName
         {
             get { return _userName; }
